@@ -1,22 +1,15 @@
-import {foldkit} from '@foldkit/vite-plugin'
+import {DevToolsVite} from '@effect/ui-devtools/node'
 import tailwindcss from '@tailwindcss/vite'
+import {plugin as htmlServer} from 'effect/ui/html/HtmlServerVite'
 import {defineConfig} from 'vite'
-
-import {Logging} from './src/server/logging.ts'
 
 export default defineConfig({
   server: {allowedHosts: ['.local']},
   plugins: [
     tailwindcss(),
-    foldkit({
-      logger: Logging,
-      ssr: {
-        serverEntry: '/src/server/entry.ts',
-        clientEntry: '/src/client/entry.ts',
-        build: true,
-      },
-    }),
+    htmlServer({entry: '/src/server/entry.ts', serverOutDir: 'dist/server'}),
+    DevToolsVite.plugin(),
   ],
-  optimizeDeps: {entries: ['src/client/entry.ts']},
-  build: {target: 'es2025'},
+  optimizeDeps: {include: ['@effect/ui-devtools']},
+  build: {target: 'es2025', outDir: 'dist/client'},
 })

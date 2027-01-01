@@ -17,10 +17,6 @@ updates:
         patterns:
           - "effect"
           - "@effect/*"
-      foldkit:
-        patterns:
-          - "foldkit"
-          - "@foldkit/*"
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

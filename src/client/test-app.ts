@@ -1,30 +1,22 @@
 import {Clipboard} from '@effect/platform-browser'
-import {Runtime} from 'foldkit'
+import {Effect, Layer} from 'effect'
+import {Router} from 'effect/ui'
+import {BrowserHost, BrowserRouter} from 'effect/ui/html'
 import {vi} from 'vitest'
 import {page} from 'vitest/browser'
 
-import {init, routing} from './main.ts'
-import {Model} from './model.ts'
-import {update} from './update.ts'
-import {view} from './view.ts'
+import {App} from './App.ts'
+import {AppRoute} from './routes.ts'
 import './styles.css'
 
 export const runApp = async (path = '/'): Promise<void> => {
   window.history.replaceState(null, '', path)
   const container = document.createElement('div')
-  container.id = 'root'
   document.body.append(container)
-  Runtime.run(
-    Runtime.makeApplication({
-      Model,
-      resources: Clipboard.layer,
-      init,
-      routing,
-      update,
-      view,
-      container,
-      devTools: false,
-    })
+  BrowserHost.mount(App, Router.props(AppRoute), container).pipe(
+    Layer.provide([BrowserRouter.layer({routes: AppRoute}), Clipboard.layer]),
+    Layer.launch,
+    Effect.runFork
   )
   await vi.waitFor(() => page.getByRole('main').element())
 }

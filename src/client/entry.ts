@@ -1,22 +1,25 @@
 import {Clipboard} from '@effect/platform-browser'
-import {Runtime} from 'foldkit'
+import {Effect, Layer, Schema} from 'effect'
+import {Router} from 'effect/ui'
+import {BrowserRouter, HtmlHydrate} from 'effect/ui/html'
 
-import {init, routing} from './main.ts'
-import {Message} from './message.ts'
-import {Model} from './model.ts'
-import {update} from './update.ts'
-import {view} from './view.ts'
-import './styles.css'
+import {App} from './App.ts'
+import {AppRoute} from './routes.ts'
 
-const application = Runtime.makeApplication({
-  Model,
-  resources: Clipboard.layer,
-  init,
-  routing,
-  update,
-  view,
-  container: document.getElementById('root'),
-  devTools: {Message},
-})
+const State = Schema.fromJsonString(
+  Schema.Record(Schema.String, Schema.Unknown)
+)
 
-Runtime.hydrate(application)
+const Main = Layer.unwrap(
+  Effect.gen(function* () {
+    const root = yield* Effect.fromNullishOr(document.getElementById('root'))
+    const state = yield* Schema.decodeUnknownEffect(State)(
+      document.getElementById('state')?.textContent
+    )
+    return HtmlHydrate.hydrate(App, Router.props(AppRoute), root, state)
+  })
+).pipe(
+  Layer.provide([BrowserRouter.layer({routes: AppRoute}), Clipboard.layer])
+)
+
+Effect.runFork(Layer.launch(Main))

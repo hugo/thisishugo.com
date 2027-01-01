@@ -1,65 +1,26 @@
-import {Array, Effect, Match, Option} from 'effect'
-import {HttpServerResponse} from 'effect/http'
-import {Server} from 'foldkit/experimental'
-import {fromString as urlFromString} from 'foldkit/url'
+/// <reference types="effect/ui/html/HtmlServerViteDocument" />
+import {Clipboard} from '@effect/platform-browser'
+import {Layer} from 'effect'
+import {HttpRouter} from 'effect/http'
+import {layerHttp} from 'effect/ui/html/HtmlServerHttp'
+import {document} from 'virtual:effect/ui/document'
 
-import {init} from '../client/main.ts'
-import {AppRoute, urlToAppRoute} from '../client/route.ts'
-import {view} from '../client/view.ts'
-import {headMarkup} from './metadata.ts'
+import {App} from '../client/App.ts'
+import {AppRoute} from '../client/routes.ts'
+import {Logging} from './logging.ts'
+import {servePages, status} from './pages.ts'
 
-// NOTE: The Vite dev server resolves no stylesheet assets, so the source stylesheet is linked to avoid an unstyled first paint.
-export const DEV_STYLESHEET = '/src/client/styles.css?direct'
+const Pages = layerHttp(App, {routes: AppRoute, document, status}).pipe(
+  Layer.provide(Clipboard.layer)
+)
 
-export const renderDocument: Server.DocumentRenderer = (application, assets) =>
-  Server.renderDocument(
-    application,
-    {
-      ...assets,
-      stylesheets: Array.match(assets.stylesheets, {
-        onEmpty: () => [DEV_STYLESHEET],
-        onNonEmpty: () => assets.stylesheets,
-      }),
-    },
-    {head: headMarkup}
-  )
+// NOTE: The Vite plugin serves the default export in development and builds it into `dist/server/index.js`.
+export default servePages(Pages).pipe(
+  // The production server logs each request itself.
+  Layer.provide(HttpRouter.disableLogger),
+  // NOTE: The entry runs in a runtime of its own, which does not inherit the server's logger.
+  Layer.provideMerge(Logging)
+)
 
-export const statusFor = (requestUrl: string) =>
-  urlFromString(requestUrl).pipe(
-    Option.map(urlToAppRoute),
-    Option.match({
-      onNone: () => 404,
-      onSome: (route) =>
-        AppRoute.match(route, {Home: () => 200, NotFound: () => 404}),
-    })
-  )
-
-const render = (request: Request) =>
-  Server.renderToString({routing: {}, init, view}, {url: request.url}).pipe(
-    Effect.map((application) =>
-      Server.Rendered(application, {
-        status: statusFor(request.url),
-        headers: {'cache-control': 'private, no-store'},
-      })
-    )
-  )
-
-export const renderPage = (request: Request): Promise<Server.EntryResult> =>
-  Match.value(request).pipe(
-    Match.when(
-      ({method}) => method !== 'GET' && method !== 'HEAD',
-      () =>
-        Effect.succeed(
-          Server.Responded(
-            HttpServerResponse.toWeb(
-              HttpServerResponse.text('Method Not Allowed', {
-                status: 405,
-                headers: {allow: 'GET, HEAD'},
-              })
-            )
-          )
-        )
-    ),
-    Match.orElse(render),
-    Effect.runPromise
-  )
+// NOTE: The Vite plugin reads this export, and the build warns when it is missing.
+export const prerender: ReadonlyArray<string> = []

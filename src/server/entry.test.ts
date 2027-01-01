@@ -1,51 +1,64 @@
-import {Match} from 'effect'
-import {expect, test} from 'vitest'
+import {assert, it} from '@effect/vitest'
+import {Effect} from 'effect'
+import {HttpRouter} from 'effect/http'
 
-import {DEV_STYLESHEET, renderDocument, renderPage, statusFor} from './entry.ts'
+import {ORIGIN} from '../client/site.ts'
+import entry from './entry.ts'
 
-const application: Parameters<typeof renderDocument>[0] = {
-  html: '<div data-foldkit-app="app" data-foldkit-build="test"></div>',
-  title: 'Hugo Jobling',
-  canonical: 'https://thisishugo.com',
-  ogUrl: 'https://thisishugo.com',
-}
+const respond = (path: string, init?: RequestInit) =>
+  Effect.acquireUseRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(entry, {disableLogger: true})),
+    ({handler}) =>
+      Effect.promise(() => handler(new Request(`${ORIGIN}${path}`, init))),
+    ({dispose}) => Effect.promise(dispose)
+  )
 
-const documentWith = (stylesheets: ReadonlyArray<string>) =>
-  renderDocument(application, {
-    entryScript: '/assets/app.js',
-    stylesheets,
-    modulePreloads: [],
+it.effect('the home page is served as uncached UTF-8 HTML', () =>
+  Effect.gen(function* () {
+    const response = yield* respond('/')
+    assert.strictEqual(response.status, 200)
+    assert.strictEqual(
+      response.headers.get('cache-control'),
+      'private, no-store'
+    )
+    assert.strictEqual(
+      response.headers.get('content-type'),
+      'text/html; charset=utf-8'
+    )
   })
-
-const statusOf = async (request: Request) => {
-  const result = await renderPage(request)
-  return Match.valueTags(result, {
-    Rendered: () => 200,
-    Responded: ({response}) => response.status,
-  })
-}
-
-test('the dev server links the source stylesheet', () => {
-  expect(documentWith([])).toContain(`href="${DEV_STYLESHEET}"`)
-})
-
-test('a build links its own stylesheet', () => {
-  expect(documentWith(['/assets/app.css'])).not.toContain(DEV_STYLESHEET)
-})
-
-test.each(['https://thisishugo.com/', 'https://thisishugo.com/index.html'])(
-  '%s is the home page',
-  (url) => {
-    expect(statusFor(url)).toBe(200)
-  }
 )
 
-test('any other path is not found', () => {
-  expect(statusFor('https://thisishugo.com/nope')).toBe(404)
-})
+it.effect('/index.html redirects to the home page', () =>
+  Effect.gen(function* () {
+    const response = yield* respond('/index.html')
+    assert.strictEqual(response.status, 301)
+    assert.strictEqual(response.headers.get('location'), '/')
+  })
+)
 
-test('methods other than GET and HEAD are not allowed', async () => {
-  expect(
-    await statusOf(new Request('https://thisishugo.com/', {method: 'POST'}))
-  ).toBe(405)
-})
+it.effect('any other path is not found', () =>
+  Effect.gen(function* () {
+    assert.strictEqual((yield* respond('/nope')).status, 404)
+  })
+)
+
+it.effect('only the home page names a canonical address', () =>
+  Effect.gen(function* () {
+    const canonical = `rel="canonical" href="${ORIGIN}"`
+    const home = yield* respond('/')
+    const missing = yield* respond('/nope')
+    assert.include(yield* Effect.promise(() => home.text()), canonical)
+    assert.notInclude(
+      yield* Effect.promise(() => missing.text()),
+      'rel="canonical"'
+    )
+  })
+)
+
+it.effect('methods other than GET and HEAD are not allowed', () =>
+  Effect.gen(function* () {
+    const response = yield* respond('/', {method: 'POST'})
+    assert.strictEqual(response.status, 405)
+    assert.strictEqual(response.headers.get('allow'), 'GET, HEAD')
+  })
+)

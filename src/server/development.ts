@@ -10,7 +10,6 @@ import {Context, Effect, Layer, Match, Schema} from 'effect'
 import {HttpRouter, HttpServerRequest, HttpServerResponse} from 'effect/http'
 import {type Logger, type ViteDevServer, createServer} from 'vite'
 
-import {Listen} from './listen.ts'
 import {SecurityPolicy} from './policy.ts'
 
 class DevelopmentServerError extends Schema.TaggedError<DevelopmentServerError>()(
@@ -142,8 +141,4 @@ const Routes = HttpRouter.use(
 
 export const DevelopmentServer = HttpRouter.serve(Routes, {
   disableLogger: true,
-}).pipe(
-  Layer.provide(Vite.layer),
-  Layer.provide(Hmr.layer),
-  Layer.provide(Listen)
-)
+}).pipe(Layer.provide(Vite.layer), Layer.provide(Hmr.layer))

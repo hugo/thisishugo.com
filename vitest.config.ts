@@ -1,19 +1,20 @@
-import {foldkit} from '@foldkit/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import {playwright} from '@vitest/browser-playwright'
+import {plugin as htmlServer} from 'effect/ui/html/HtmlServerVite'
 import {defineConfig} from 'vitest/config'
 
 export default defineConfig({
   test: {
     projects: [
       {
+        plugins: [htmlServer({entry: '/src/server/entry.ts'})],
         test: {
           name: 'server',
           include: ['src/server/**/*.test.ts'],
         },
       },
       {
-        plugins: [tailwindcss(), foldkit()],
+        plugins: [tailwindcss()],
         test: {
           name: 'client',
           // NOTE: Permissions belong to the shared browser context, so files must not run concurrently.
