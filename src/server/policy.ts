@@ -52,7 +52,7 @@ const productionHeaders = {
   'x-clacks-overhead': 'GNU Terry Pratchett',
 }
 
-// NOTE: Development differs only where localhost cannot work: HSTS is ignored over http, and Vite injects stylesheets as <style> elements and hot-reloads over a websocket.
+// NOTE: Development differs only where the tooling requires it: HSTS is ignored over http, Vite injects stylesheets as <style> elements and hot-reloads over a websocket, and the Effect UI DevTools draw their icons from `data:` URLs.
 const developmentHeaders = Record.remove(
   {
     ...productionHeaders,
@@ -60,6 +60,7 @@ const developmentHeaders = Record.remove(
       ...Record.remove(directives, 'style-src'),
       'style-src-elem': ["'self'", "'unsafe-inline'"],
       'connect-src': ["'self'", 'ws:'],
+      'img-src': ["'self'", 'data:'],
     }),
   },
   'strict-transport-security'

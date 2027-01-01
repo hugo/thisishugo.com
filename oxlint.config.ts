@@ -1,14 +1,11 @@
-import foldkitPlugin from '@foldkit/oxlint-plugin'
 import {defineConfig} from 'oxlint'
 
 export default defineConfig({
-  jsPlugins: ['@foldkit/oxlint-plugin'],
   plugins: ['eslint', 'typescript', 'oxc', 'import', 'vitest'],
   categories: {correctness: 'error', suspicious: 'error', pedantic: 'error'},
   options: {typeAware: true, typeCheck: true},
   env: {es2025: true},
   rules: {
-    ...foldkitPlugin.configs.recommended.rules,
     // Correctness rules outside the enabled categories.
     'eslint/no-ternary': 'error',
     'typescript/no-explicit-any': 'error',
@@ -28,13 +25,12 @@ export default defineConfig({
     'import/max-dependencies': 'off',
     'oxc/branches-sharing-code': 'off',
     'typescript/prefer-readonly-parameter-types': 'off',
-    // Schema exports a value and a type under one name: `Model`, `Message`.
+    // Schema exports a value and a type under one name: `AppRoute`.
     'eslint/no-redeclare': 'off',
     // Stylesheets are imported for their side effect.
     'import/no-unassigned-import': ['error', {allow: ['**/*.css']}],
   },
   overrides: [
-    ...foldkitPlugin.configs.recommended.overrides,
     {
       files: ['src/client/**/*.ts'],
       env: {browser: true},
@@ -63,14 +59,12 @@ export default defineConfig({
               {
                 group: [
                   '**/client/**',
-                  '!**/client/main.ts',
-                  '!**/client/view.ts',
-                  '!**/client/route.ts',
+                  '!**/client/App.ts',
+                  '!**/client/routes.ts',
                   '!**/client/site.ts',
-                  '!**/client/photo.ts',
                 ],
                 message:
-                  'Server code imports only the client init, view, routes, site identity and photo markup.',
+                  'Server code imports only the client app, routes and site identity.',
               },
             ],
           },

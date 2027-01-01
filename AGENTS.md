@@ -15,16 +15,17 @@ In development, Vite runs as middleware inside the Effect `HttpServer`.
 
 ## Built-ins
 
-Reach for Effect, Foldkit, Vite and the platform first; write local code only
-for what they lack.
+Reach for Effect (including `effect/ui`), Vite and the platform first; write
+local code only for what they lack.
 
 Change outgoing responses with `HttpEffect.appendPreResponseHandler`, as
 `src/server/policy.ts` does. An `HttpMiddleware` sees the response only after it
 has been sent; the handler also reaches Effect's own error responses.
 
-## Patches
+## Effect UI
 
-Drop a patch in `patches/` once a release of its package carries the fix.
+Read the guides indexed in `node_modules/effect/AGENTS.md` before writing UI
+code.
 
 ## Scripts
 
